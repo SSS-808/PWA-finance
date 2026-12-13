@@ -101,3 +101,11 @@ Good to know: internet providers in Laos block every address ending in `.vercel.
 - [x] Supabase prod → Authentication → URL Configuration: change the Site URL to `https://sss.fnsmaker.site` and add `https://sss.fnsmaker.site/auth/confirm` to the Redirect URLs (done by the owner).
 - [ ] Open the site without a VPN, then test "Forgot password" once, because its email link uses the Site URL.
 - [ ] The installed app belongs to the old address. Delete it from the home screen, open the new address in Safari, choose Share → Add to Home Screen, and log in once inside the new app.
+
+### 8. Connect Claude (staging first, production at the release)
+Keep this order. The OAuth server comes last, because the password and email settings protect your account ([ADR-020](adr/020-ai-apps-look-and-add.md)).
+- [ ] The site already has the consent page and the "Current password" field. Without that field, Settings → Change password stops working after the next step.
+- [ ] Supabase → Authentication → the Email provider's settings: turn on **Require current password when changing password**.
+- [ ] In the same place, check that **Secure email change** is on.
+- [ ] Supabase → Project Settings → JWT Keys: the current key must be an asymmetric one (ES256 or RS256), not the legacy HS256 secret.
+- [ ] Supabase → Authentication → OAuth Server: turn it on, set the authorization path to `/oauth/consent`, and allow dynamic registration.
