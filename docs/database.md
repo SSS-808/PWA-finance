@@ -487,6 +487,13 @@ Decision: [ADR-019](adr/019-people-are-iou-jars.md). Migration: `supabase/migrat
 - `accounts` gains the type `person`, `person_id` and `due_on`. A `person` account is a jar: `person_id` is set exactly when the type is `person`, the foreign key `(person_id, user_id)` makes sure the person is the same user's, there is one open jar per person per currency, it never shows on Home and has no minimum. Only a jar can have `due_on`. The one-name-per-currency rule now skips jars. A trigger renames the jars when their person is renamed.
 - `person_jar(p_person_id, p_currency)` returns the open jar, making it when needed. `move_money_with_person(p_person_id, p_account_id, p_to_person, p_person_currency, p_person_amount_minor, p_account_amount_minor, p_date, p_description)` makes a transfer between a real account and the jar (`p_to_person` true = money goes to the person). `start_person_balance(p_person_id, p_currency, p_amount_minor, p_date, p_description)` adds an adjustment to the jar for a debt from before the app (above zero = they owe you). `forgive_person_balance(p_jar_id, p_date)` closes the jar with an expense under "Loans written off" or an income under "Debts forgiven" and returns the amount. All four are `security invoker`.
 
+### Connected AI apps (built 2026-12-13)
+
+Decision: [ADR-020](adr/020-ai-apps-look-and-add.md). Migration: `supabase/migrations/20261213120000_ai_app_lock.sql`.
+
+- Every table has restrictive policies for tokens with a `client_id` claim (an AI app). Both the "own rows" policy and the AI app policy must allow an action. An AI app reads `currencies`, `profiles`, `accounts`, `categories`, `trips` and `transactions`, and adds income and expenses on real accounts. The other tables are closed to it.
+- `private.ai_app_adds (user_id, window_started_at, adds)` counts what AI apps add. The trigger `transactions_ai_app_limit` refuses entry 101 in an hour with `P0001` and the message `ai_app_add_limit`.
+
 ### Still a sketch
 
 | Phase | Tables | Note |

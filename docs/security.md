@@ -83,6 +83,7 @@ Run-permission for RPC functions is taken away from `public` and `anon` and give
 - [ ] No delete policy, unless hard delete is truly wanted
 - [ ] Links to other user-owned rows use a composite FK that includes `user_id`
 - [ ] Index on `user_id` and on the foreign-key columns
+- [ ] A restrictive policy that says what a connected AI app may do with it (§12); the test `19_ai_app_lock` fails without one
 - [ ] Views use `with (security_invoker = true)`
 - [ ] pgTAP test: user B can't read, insert into or update user A's rows; `anon` sees nothing
 - [ ] Supabase **Security Advisor** shows no warnings (run it before each release)
@@ -113,7 +114,16 @@ Decision: [ADR-018](adr/018-shortcut-keys.md).
 - `POST /api/shortcut` is open in `proxy.ts` (no login), takes the key from the `Authorization` header (never the address), and logs only error codes, never the key, the amount or the note. Browsers can't call it from other sites, because a request with an `Authorization` header needs CORS approval, which the route never gives.
 - Lost phone: delete the key in Settings → iPhone Shortcut; it stops at once.
 
-## 12. Later
+## 12. Connected AI apps (Claude)
+
+Decision: [ADR-020](adr/020-ai-apps-look-and-add.md).
+
+- An AI app's token is as powerful as a login, apart from its `client_id` claim. Restrictive RLS policies use that claim: it can read six tables and add income and expenses, and nothing else.
+- `private.is_app_login()` is true for a person's own login. `private.login_is_live()` is also true for an AI app that is still connected, so Disconnect works at once.
+- At most 100 entries per person per hour.
+- **Never switch on Supabase's OAuth server without "Require current password when changing password".** Without it, a stolen AI app token can change your password and take over the account. "Secure email change" must be on too.
+
+## 13. Later
 
 - Content-Security-Policy and other security headers (Phase 12). The policy must allow the helper and the manifest: `worker-src 'self'` and `manifest-src 'self'`.
 - A dependency audit (`pnpm audit`) in CI.
