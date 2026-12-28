@@ -186,7 +186,8 @@ export async function updateEntry(
 // A soft delete: the row stays, marked as deleted, and the audit log keeps its history
 export async function deleteEntry(id: string): Promise<void> {
   await requireUser();
-  if (!z.uuid().safeParse(id).success) notFound();
+  // A bad id, someone else's entry or a deleted one is a 404; a forgiven debt opens its person
+  await getEntry(id);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("transactions")

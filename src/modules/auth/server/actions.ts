@@ -152,6 +152,18 @@ export async function updatePassword(
 
 export async function logOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Without a scope Supabase logs out every device
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login");
+}
+
+export async function logOutEverywhere(): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  // Never show the login page as if the other devices were logged out when they were not
+  if (error) {
+    console.error("Could not log out everywhere", { code: error.code });
+    throw new Error("Could not log out everywhere", { cause: error });
+  }
   redirect("/login");
 }

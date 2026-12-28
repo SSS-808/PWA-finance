@@ -1,12 +1,14 @@
-import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { existsSync, readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
 import { en } from "../../src/messages/en";
 import {
   PASSWORD,
   emailBox,
   expectSignedInAs,
+  fillCredentials,
   logIn,
   logOutFromSettings,
+  openSettings,
   signUp,
   signUpAndConfirm,
   uniqueEmail,
@@ -21,6 +23,40 @@ const DEMO_EMAIL = /'([^']+@wallet\.test)'/.exec(seed)?.[1] ?? "";
 const DEMO_PASSWORD = /crypt\(\s*'([^']+)'/.exec(seed)?.[1] ?? "";
 
 test.describe.configure({ timeout: 60_000 });
+
+// GitHub sets these itself; on a computer they sit in .env.local
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+
+// The login key of this browser, taken from its cookies
+async function refreshTokenOf(page: Page): Promise<string> {
+  const joined = (await page.context().cookies())
+    .filter(({ name }) => /-auth-token(\.\d+)?$/.test(name))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ value }) => value)
+    .join("");
+  const session = JSON.parse(
+    Buffer.from(joined.replace(/^base64-/, ""), "base64url").toString("utf8"),
+  ) as { refresh_token: string };
+  return session.refresh_token;
+}
+
+// Swaps the key for a new one while the login is alive; null once it was logged out
+async function renewLogin(refreshToken: string): Promise<string | null> {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+    {
+      method: "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    },
+  );
+  if (response.status === 400) return null;
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { refresh_token: string }).refresh_token;
+}
 
 test("a logged-out visit to the home page ends on the login page", async ({
   page,
@@ -148,4 +184,35 @@ test("the seed demo user can log in and sees their email", async ({ page }) => {
   await logIn(page, DEMO_EMAIL, DEMO_PASSWORD);
   await expect(page).toHaveURL("/");
   await expectSignedInAs(page, DEMO_EMAIL);
+});
+
+test("a login link with a hidden tab can't send you to another website", async ({
+  page,
+}) => {
+  await page.goto("/login?next=/%09/evil.test/login");
+  await fillCredentials(page, DEMO_EMAIL, DEMO_PASSWORD);
+  await page.getByRole("button", { name: en.auth.login.submit }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("Log out leaves the other device logged in, Log out everywhere doesn't", async ({
+  page,
+  browser,
+}) => {
+  const { email, password } = await signUpAndConfirm(page);
+  const otherContext = await browser.newContext();
+  const other = await otherContext.newPage();
+  await logIn(other, email, password);
+  await expect(other).toHaveURL("/");
+
+  await logOutFromSettings(page);
+  const renewed = await renewLogin(await refreshTokenOf(other));
+  expect(renewed).not.toBeNull();
+
+  await logIn(page, email, password);
+  await openSettings(page);
+  await page.getByRole("button", { name: en.auth.logoutEverywhere }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await renewLogin(renewed ?? "")).toBeNull();
+  await otherContext.close();
 });

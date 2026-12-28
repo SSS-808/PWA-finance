@@ -73,6 +73,7 @@ export const en = {
       unknown: "Something went wrong. Please try again.",
     },
     logout: "Log out",
+    logoutEverywhere: "Log out everywhere",
   },
   home: {
     passwordUpdated: "Your password was changed.",
@@ -130,7 +131,8 @@ export const en = {
       amount_invalid: "Enter a number, like 2,000,000.",
       amount_zero:
         "The limit must be more than 0. To stop a budget, use End budget.",
-      amount_too_many_decimals: "This currency doesn't use that many decimals.",
+      amount_too_many_decimals:
+        "Only 2 digits can follow the dot. For thousands use a comma, like 25,000.",
       amount_too_large: "That amount is too large.",
       invalid_category: "This category can't have a budget.",
       unknown: "Something went wrong. Please try again.",
@@ -202,7 +204,8 @@ export const en = {
       amount_required: "Enter an amount.",
       amount_invalid: "Enter an amount like 1,500,000 or 12.50.",
       amount_zero: "The amount must be more than 0.",
-      amount_too_many_decimals: "This currency doesn't use that many decimals.",
+      amount_too_many_decimals:
+        "Only 2 digits can follow the dot. For thousands use a comma, like 25,000.",
       amount_too_large: "That amount is too large.",
       invalid_date: "Enter a real date between 2000 and 2100.",
       not_enough_saved: "There isn't that much saved in this goal.",
@@ -394,11 +397,19 @@ export const en = {
       archiveYes: "Yes, archive",
       archiving: "Archiving…",
     },
+    archivedPage: {
+      note: "Archived. Bring them back to change anything here.",
+      restore: "Bring back",
+      restoring: "Bringing back…",
+      nameTaken:
+        "Someone else called {name} is in your list. Rename that person first, then try again.",
+    },
     notices: {
       saved: "Saved.",
       forgiven: "Forgiven.",
       entryDeleted: "Entry deleted.",
       archived: "Archived.",
+      restored: "Back in your list.",
     },
     errors: {
       name_required: "Give them a name.",
@@ -410,7 +421,8 @@ export const en = {
       amount_required: "Enter an amount.",
       amount_invalid: "Use digits only, like 1,500 or 12.50.",
       amount_negative: "The amount can't be negative.",
-      amount_too_many_decimals: "That currency has fewer decimals.",
+      amount_too_many_decimals:
+        "Only 2 digits can follow the dot. For thousands use a comma, like 25,000.",
       amount_too_large: "That amount is too large.",
       amount_too_much: "That is more than is owed.",
       account_amount_required: "Enter the amount in this account.",
@@ -792,7 +804,8 @@ export const en = {
       invalid_currency: "Choose one of the listed currencies.",
       amount_invalid: "Enter an amount like 1,500,000 or 12.50.",
       amount_negative: "Enter the amount without a minus sign.",
-      amount_too_many_decimals: "This currency doesn't use that many decimals.",
+      amount_too_many_decimals:
+        "Only 2 digits can follow the dot. For thousands use a comma, like 25,000.",
       amount_too_large: "That amount is too large.",
       minimum_negative: "The minimum can't be below 0.",
       not_found: "This account doesn't exist or isn't yours.",
@@ -893,7 +906,8 @@ export const en = {
       amount_required: "Enter an amount.",
       amount_invalid: "Enter an amount like 45,000 or 12.50.",
       amount_negative: "Enter the amount without a minus sign.",
-      amount_too_many_decimals: "This currency doesn't use that many decimals.",
+      amount_too_many_decimals:
+        "Only 2 digits can follow the dot. For thousands use a comma, like 25,000.",
       amount_too_large: "That amount is too large.",
       category_required: "Pick a category.",
       invalid_category: "Pick a category from the list.",

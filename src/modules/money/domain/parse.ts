@@ -41,13 +41,12 @@ export function parseMoney(
   }
 
   const minorUnit = minorUnitOf(currency);
-  const keptFraction = fractionDigits.slice(0, minorUnit);
-  const extraFraction = fractionDigits.slice(minorUnit);
-  if (/[1-9]/.test(extraFraction)) {
+  // Extra zeros are refused too: "25.000" is how many people write 25 thousand
+  if (fractionDigits.length > minorUnit) {
     return { ok: false, error: "too_many_decimals" };
   }
 
-  const digits = (intDigits + keptFraction.padEnd(minorUnit, "0")).replace(
+  const digits = (intDigits + fractionDigits.padEnd(minorUnit, "0")).replace(
     /^0+/,
     "",
   );

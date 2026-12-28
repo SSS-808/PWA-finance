@@ -1,6 +1,7 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { inBatches } from "@/lib/batches";
 import { createClient } from "@/lib/supabase/server";
 import { JAR_TYPE } from "@/modules/accounts";
 import { requireUser } from "@/modules/auth";
@@ -140,21 +141,22 @@ export async function listTransactions(
       ),
     ),
   ];
-  let records: HistoryRecord[] = recent.data;
-  if (transferIds.length > 0) {
-    const legs = await supabase
-      .from("transactions")
-      .select(HISTORY_COLUMNS)
-      .in("transfer_id", transferIds)
-      .is("deleted_at", null);
+  const records: HistoryRecord[] = [...recent.data];
+  const loaded = new Set(records.map((record) => record.id));
+  const batches = await Promise.all(
+    inBatches(transferIds).map((ids) =>
+      supabase
+        .from("transactions")
+        .select(HISTORY_COLUMNS)
+        .in("transfer_id", ids)
+        .is("deleted_at", null),
+    ),
+  );
+  for (const legs of batches) {
     if (legs.error) {
       throw new Error("Could not load the transfers", { cause: legs.error });
     }
-    const loaded = new Set(records.map((record) => record.id));
-    records = [
-      ...records,
-      ...legs.data.filter((record) => !loaded.has(record.id)),
-    ];
+    records.push(...legs.data.filter((record) => !loaded.has(record.id)));
   }
   return groupByDay(toHistoryItems(records.map(toHistoryRow)));
 }
@@ -181,7 +183,7 @@ export async function listAllTransactionsForExport(): Promise<HistoryRow[]> {
   }
 }
 
-// An income or expense that is yours and not deleted; anything else is a 404
+// An income or expense that is yours and not deleted; a forgiven debt opens its person instead, anything else is a 404
 export async function getEntry(id: string): Promise<Entry> {
   await requireUser();
   if (!idSchema.safeParse(id).success) notFound();
@@ -190,7 +192,7 @@ export async function getEntry(id: string): Promise<Entry> {
   const { data, error } = await supabase
     .from("transactions")
     .select(
-      "id, kind, account_id, category_id, amount_minor, currency, description, transaction_date, trip_id",
+      "id, kind, account_id, category_id, amount_minor, currency, description, transaction_date, trip_id, accounts(type, person_id)",
     )
     .eq("id", id)
     .in("kind", [...ENTRY_KINDS])
@@ -200,6 +202,10 @@ export async function getEntry(id: string): Promise<Entry> {
     throw new Error("Could not load the transaction", { cause: error });
   }
   if (!data) notFound();
+  // Changing it here could bring the debt back out of sight
+  if (data.accounts?.type === JAR_TYPE) {
+    redirect(`/people/${data.accounts.person_id}`);
+  }
   // The database checks these values, so anything else is a bug
   if (!isEntryKind(data.kind) || data.category_id === null) {
     throw new Error(`Unexpected transaction: ${data.kind}`);

@@ -7,6 +7,7 @@ import {
   HistoryList,
   JarCard,
   PeopleNotice,
+  RestorePersonButton,
   getPersonPage,
   openJars,
 } from "@/modules/people";
@@ -43,7 +44,7 @@ async function PersonContent({
 }) {
   const { id } = await params;
   const { notice } = await searchParams;
-  const [{ person, entries }, profile] = await Promise.all([
+  const [{ person, archived, entries }, profile] = await Promise.all([
     getPersonPage(id),
     getProfile(),
   ]);
@@ -54,26 +55,42 @@ async function PersonContent({
       <PeopleNotice notice={notice} />
       <div className="flex items-center justify-between gap-3">
         <BackLink href="/people" label={en.people.back} />
-        <Link
-          href={`/people/${person.id}/edit`}
-          className="inline-flex min-h-11 items-center text-base font-medium text-primary"
-        >
-          {en.people.edit}
-        </Link>
+        {archived ? null : (
+          <Link
+            href={`/people/${person.id}/edit`}
+            className="inline-flex min-h-11 items-center text-base font-medium text-primary"
+          >
+            {en.people.edit}
+          </Link>
+        )}
       </div>
       <h1 className="text-3xl font-semibold tracking-tight break-words">
         {person.name}
       </h1>
-      {openJars(person).map((jar) => (
-        <JarCard
-          key={jar.id}
-          personId={person.id}
-          personName={person.name}
-          jar={jar}
-          today={today}
-        />
-      ))}
-      <HistoryList personId={person.id} entries={entries} today={today} />
+      {archived ? (
+        <div className="space-y-4">
+          <p className="text-base text-muted-foreground">
+            {en.people.archivedPage.note}
+          </p>
+          <RestorePersonButton id={person.id} name={person.name} />
+        </div>
+      ) : (
+        openJars(person).map((jar) => (
+          <JarCard
+            key={jar.id}
+            personId={person.id}
+            personName={person.name}
+            jar={jar}
+            today={today}
+          />
+        ))
+      )}
+      <HistoryList
+        personId={person.id}
+        entries={entries}
+        today={today}
+        canDelete={!archived}
+      />
     </div>
   );
 }

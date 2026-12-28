@@ -1,6 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { inBatches } from "@/lib/batches";
 import { createClient } from "@/lib/supabase/server";
 import { JAR_TYPE, listAccounts } from "@/modules/accounts";
 import { requireUser } from "@/modules/auth";
@@ -15,7 +16,11 @@ import type {
 } from "../domain/types";
 
 // A person with the history of their jars, newest first
-export type PersonPage = { person: Person; entries: PersonEntry[] };
+export type PersonPage = {
+  person: Person;
+  archived: boolean;
+  entries: PersonEntry[];
+};
 
 type JarRecord = {
   id: string;
@@ -103,28 +108,39 @@ export async function listPeople(): Promise<Person[]> {
   }));
 }
 
-// One person; a bad id, an archived person or someone else's is a 404
-export async function getPerson(id: string): Promise<Person> {
+// One person, archived or not; a bad id or someone else's is a 404
+async function loadPerson(
+  id: string,
+): Promise<{ person: Person; archived: boolean }> {
   await requireUser();
   if (!idSchema.safeParse(id).success) notFound();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("people")
-    .select("id, name")
+    .select("id, name, archived_at")
     .eq("id", id)
-    .is("archived_at", null)
     .maybeSingle();
   if (error) throw new Error("Could not load the person", { cause: error });
   if (!data) notFound();
   const jars = await loadJars([data.id]);
-  return { id: data.id, name: data.name, jars: jars.get(data.id) ?? [] };
+  return {
+    person: { id: data.id, name: data.name, jars: jars.get(data.id) ?? [] },
+    archived: data.archived_at !== null,
+  };
 }
 
-// The person and every non-deleted entry on their jars, with the account on the other side of each transfer
+// One person you can change; an archived one is a 404 too
+export async function getPerson(id: string): Promise<Person> {
+  const { person, archived } = await loadPerson(id);
+  if (archived) notFound();
+  return person;
+}
+
+// The person, archived or not, and every non-deleted entry on their jars, with the account on the other side of each transfer
 export async function getPersonPage(id: string): Promise<PersonPage> {
-  const person = await getPerson(id);
+  const { person, archived } = await loadPerson(id);
   const jarIds = person.jars.map((jar) => jar.id);
-  if (jarIds.length === 0) return { person, entries: [] };
+  if (jarIds.length === 0) return { person, archived, entries: [] };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -142,12 +158,16 @@ export async function getPersonPage(id: string): Promise<PersonPage> {
     row.transfer_id === null ? [] : [row.transfer_id],
   );
   const others = new Map<string, string>();
-  if (transferIds.length > 0) {
-    const legs = await supabase
-      .from("transactions")
-      .select("transfer_id, account_id, accounts(name)")
-      .in("transfer_id", transferIds)
-      .is("deleted_at", null);
+  const batches = await Promise.all(
+    inBatches(transferIds).map((ids) =>
+      supabase
+        .from("transactions")
+        .select("transfer_id, account_id, accounts(name)")
+        .in("transfer_id", ids)
+        .is("deleted_at", null),
+    ),
+  );
+  for (const legs of batches) {
     if (legs.error) {
       throw new Error("Could not load the other side of the transfers", {
         cause: legs.error,
@@ -177,7 +197,7 @@ export async function getPersonPage(id: string): Promise<PersonPage> {
         row.transfer_id === null ? null : (others.get(row.transfer_id) ?? null),
     };
   });
-  return { person, entries: labelEntries(rows) };
+  return { person, archived, entries: labelEntries(rows) };
 }
 
 // The person and one of their jars that still holds money; anything else is a 404
