@@ -93,12 +93,16 @@ function EntryRow({ item }: { item: EntryItem }) {
       </span>
     </>
   );
-  // Only income and expense open here; transfers have their own page
-  if (item.kind === "income" || item.kind === "expense") {
+  // Income and expense open here, and anything on a person's jar opens that person
+  if (item.personId || item.kind === "income" || item.kind === "expense") {
     return (
       <li>
         <Link
-          href={`/transactions/${item.id}`}
+          href={
+            item.personId
+              ? `/people/${item.personId}`
+              : `/transactions/${item.id}`
+          }
           className={`${rowClass} hover:bg-muted`}
         >
           {content}

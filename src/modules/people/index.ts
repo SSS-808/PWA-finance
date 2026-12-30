@@ -16,3 +16,4 @@ export { PeopleNotice } from "./ui/notice";
 export { PeopleOverview } from "./ui/people-overview";
 export { PeopleLine } from "./ui/people-line";
 export { RepayForm } from "./ui/repay-form";
+export { RestorePersonButton } from "./ui/restore-person-button";

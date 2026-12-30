@@ -91,6 +91,13 @@ describe("toHistoryItems", () => {
     });
   });
 
+  it("keeps the person on an entry that sits on their jar, such as a forgiven debt", () => {
+    const [forgiven] = toHistoryItems([
+      row({ id: "f", accountName: "Nok", personId: "p1" }),
+    ]);
+    expect(forgiven).toMatchObject({ id: "f", personId: "p1" });
+  });
+
   it("turns every other row into one item", () => {
     const rows = [
       row({ id: "a", note: "Lunch" }),

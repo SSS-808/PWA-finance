@@ -23,7 +23,6 @@ describe("parseMoney: valid amounts", () => {
     ["USD", ".5", 50],
     ["USD", "0.05", 5],
     ["USD", "1,250.50", 125050],
-    ["USD", "1.050", 105],
     ["USD", "100000000000.00", 10000000000000],
     ["THB", "350.25", 35025],
   ])("%s %j parses to %i", (currency, input, minor) => {
@@ -52,6 +51,9 @@ describe("parseMoney: errors", () => {
     ["LAK", ",", "invalid"],
     ["LAK", "-5", "negative"],
     ["LAK", "1000.555", "too_many_decimals"],
+    ["LAK", "25.000", "too_many_decimals"],
+    ["LAK", "1.500", "too_many_decimals"],
+    ["USD", "1.050", "too_many_decimals"],
     ["LAK", "100000000000.01", "too_large"],
     ["LAK", "99999999999999999999", "too_large"],
     ["USD", "1.005", "too_many_decimals"],

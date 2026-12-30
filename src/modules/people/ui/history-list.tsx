@@ -24,10 +24,12 @@ export function HistoryList({
   personId,
   entries,
   today,
+  canDelete,
 }: {
   personId: string;
   entries: readonly PersonEntry[];
   today: string;
+  canDelete: boolean;
 }) {
   return (
     <section aria-labelledby="person-history" className="space-y-2">
@@ -46,7 +48,7 @@ export function HistoryList({
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="flex items-center gap-2 border-b border-border py-1 last:border-b-0"
+              className="flex min-h-11 items-center gap-2 border-b border-border py-1 last:border-b-0"
             >
               <span className="flex min-w-0 grow flex-col py-2">
                 <span className="text-base font-medium">
@@ -59,6 +61,7 @@ export function HistoryList({
               <span
                 className={cn(
                   "text-base font-semibold tabular-nums",
+                  !canDelete && "pr-3",
                   (entry.label === "paid_back" ||
                     entry.label === "you_paid_back") &&
                     "text-primary",
@@ -66,11 +69,13 @@ export function HistoryList({
               >
                 {formatMoney(entry.amount)}
               </span>
-              <DeleteEntryButton
-                personId={personId}
-                entryId={entry.id}
-                transferId={entry.transferId ?? ""}
-              />
+              {canDelete ? (
+                <DeleteEntryButton
+                  personId={personId}
+                  entryId={entry.id}
+                  transferId={entry.transferId ?? ""}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

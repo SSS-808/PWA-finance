@@ -27,6 +27,8 @@ export type EntryItem = {
   categoryLook: { icon: string; color: string } | null;
   note: string | null;
   amount: Money;
+  // Set when the entry is on a person's IOU jar, such as a forgiven debt
+  personId?: string;
 };
 
 // A missing leg leaves its account and amount empty
@@ -64,6 +66,7 @@ export function toHistoryItems(rows: readonly HistoryRow[]): HistoryItem[] {
         categoryLook: row.categoryLook,
         note: row.note,
         amount: row.amount,
+        ...(row.personId ? { personId: row.personId } : {}),
       });
       continue;
     }

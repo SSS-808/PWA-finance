@@ -18,7 +18,11 @@ import {
 import { shortcutEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { en } from "@/messages/en";
-import { LogoutButton, requireUser } from "@/modules/auth";
+import {
+  LogoutButton,
+  LogoutEverywhereButton,
+  requireUser,
+} from "@/modules/auth";
 import { ProfileForm, getProfile, timeZoneOptions } from "@/modules/profile";
 import { listShortcutKeys } from "@/modules/shortcut";
 
@@ -156,6 +160,7 @@ export default function SettingsPage() {
             />
           </Link>
           <LogoutButton />
+          <LogoutEverywhereButton />
         </div>
       </section>
     </div>

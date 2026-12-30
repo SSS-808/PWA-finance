@@ -386,6 +386,29 @@ export async function archivePerson(personId: string): Promise<void> {
   redirect("/people?notice=archived");
 }
 
+// Puts an archived person back in the list; gives back the reason when it can't
+export async function restorePerson(
+  personId: string,
+): Promise<PeopleErrorKey | null> {
+  await requireUser();
+  if (!idSchema.safeParse(personId).success) notFound();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("people")
+    .update({ archived_at: null })
+    .eq("id", personId)
+    .select("id");
+  // Two people in the list can't share a name
+  if (error?.code === "23505") return "name_taken";
+  if (error) {
+    logDatabaseError("Could not bring the person back", error);
+    return "unknown";
+  }
+  if (data.length === 0) notFound();
+
+  redirect(`/people/${personId}?notice=restored`);
+}
+
 // Deletes one row of the person's history: both legs of a transfer, or a single entry; transferId is "" for a single entry
 export async function deletePersonEntry(
   personId: string,
