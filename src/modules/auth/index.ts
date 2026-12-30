@@ -18,13 +18,14 @@ export {
   sendPasswordReset,
   updatePassword,
   logOut,
+  logOutEverywhere,
 } from "./server/actions";
 export { AuthShell } from "./ui/auth-shell";
 export { FieldError } from "./ui/field-error";
 export { FormAlert } from "./ui/form-alert";
 export { ForgotPasswordForm } from "./ui/forgot-password-form";
 export { LoginForm } from "./ui/login-form";
-export { LogoutButton } from "./ui/logout-button";
+export { LogoutButton, LogoutEverywhereButton } from "./ui/logout-button";
 export { PasswordInput } from "./ui/password-input";
 export { ResendForm } from "./ui/resend-form";
 export { ResetPasswordForm } from "./ui/reset-password-form";

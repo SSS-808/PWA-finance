@@ -97,7 +97,7 @@ export function moreTile(page: Page, href: string) {
 // Log out lives in Settings, so go there through More first
 export async function logOutFromSettings(page: Page) {
   await openSettings(page);
-  await page.getByRole("button", { name: en.auth.logout }).click();
+  await page.getByRole("button", { name: en.auth.logout, exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 

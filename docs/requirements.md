@@ -31,7 +31,7 @@ It is also a portfolio project, so the code, tests and docs matter as much as th
 
 ### Auth
 - **FR-1** Sign up with email and password, with email confirmation.
-- **FR-2** Log in and log out; you stay logged in between visits.
+- **FR-2** Log in and log out (this device, or every device); you stay logged in between visits.
 - **FR-3** Reset your password by email.
 - **FR-4** Every app page needs a logged-in user. Logged-out visitors go to `/login`.
 - **FR-5** Profile: display name, base currency, time zone.

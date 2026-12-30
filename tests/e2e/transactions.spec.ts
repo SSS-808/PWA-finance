@@ -408,6 +408,14 @@ test("the form answers before it calls the server, and the server still checks",
     shown(page.getByText(en.transactions.errors.amount_too_many_decimals)),
   ).toBeVisible();
   await expect(amountBox(page)).toHaveValue("1,000.555");
+
+  // A dot used for thousands must never be saved as 25 kip
+  await amountBox(page).fill("25.000");
+  await saveButton(page).click();
+  await expect(amountBox(page)).toHaveValue("25.000");
+  await expect(
+    shown(page.getByText(en.transactions.errors.amount_too_many_decimals)),
+  ).toBeVisible();
   await expect(chip(page, "Food")).toBeChecked();
   await expect(page).toHaveURL(/\/transactions\/new/);
 });

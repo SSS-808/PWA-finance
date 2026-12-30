@@ -31,6 +31,7 @@ Forgive:   [Kham · kip] −₭250,000 expense "Loans written off" → Kham owes
 
 ## Consequences
 - Every screen that lists accounts (Accounts, Home cards, entry and transfer pickers, goals, Shortcut keys) must leave out `person` accounts. One place in the accounts module does this, with a test per screen.
+- An entry on a jar never opens in the entry form: it opens its person, because deleting a forgiveness brings the debt back. An archived person's page is read-only and has a **Bring back** button (2026-12-28).
 - Insights counts a forgiven loan as spending in the month it's forgiven, which is when the money is really lost.
 - Phase 8 (net worth) can count jars as money owed to you or by you without new tables.
 - The database doesn't stop a goal or a Shortcut key from pointing at a jar; the app's pickers never offer one.

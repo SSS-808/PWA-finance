@@ -225,3 +225,69 @@ test("the person never shows up as an account", async ({ page }) => {
     0,
   );
 });
+
+test("a forgiven debt opens its person, who can be brought back after archiving", async ({
+  page,
+}) => {
+  await signUpAndConfirm(page);
+  await addAccount(page, { name: "Cash", amount: "500,000" });
+  await moveMoney(page, {
+    kind: "lend",
+    person: "Nok",
+    account: "Cash (₭)",
+    amount: "70,000",
+  });
+  const personUrl = new URL(page.url()).pathname;
+  await region(page, text.currencyNames.LAK)
+    .getByRole("button", { name: text.forgive, exact: true })
+    .click();
+  await page.getByRole("button", { name: /^Forgive ₭70,000/ }).click();
+  await expect(region(page, text.currencyNames.LAK)).toHaveCount(0);
+
+  await page.goto(`${personUrl}/edit`);
+  await page.getByRole("button", { name: text.editForm.archive }).click();
+  await page.getByRole("button", { name: text.editForm.archiveYes }).click();
+  await expect(page).toHaveURL(/\/people(\?notice=archived)?$/);
+
+  // The entry leads to the archived person, where nothing can be deleted
+  await page.goto("/transactions?month=all");
+  await shown(page.getByRole("link", { name: /Loans written off/ })).click();
+  await expect(page).toHaveURL(new RegExp(`${personUrl}$`));
+  await expect(shown(page.getByText(text.archivedPage.note))).toBeVisible();
+  await expect(
+    shown(page.getByRole("button", { name: text.deleteEntry })),
+  ).toHaveCount(0);
+
+  // Someone new took the name, so it has to be free before bringing Nok back
+  await moveMoney(page, {
+    kind: "lend",
+    person: "Nok",
+    account: "Cash (₭)",
+    amount: "1,000",
+  });
+  const newPersonUrl = new URL(page.url()).pathname;
+  await page.goto(personUrl);
+  await page.getByRole("button", { name: text.archivedPage.restore }).click();
+  await expect(shown(page.getByText(/Rename that person first/))).toBeVisible();
+
+  await page.goto(`${newPersonUrl}/edit`);
+  await page.getByLabel(text.editForm.name, { exact: true }).fill("Nok 2");
+  await page.getByRole("button", { name: text.move.submit }).click();
+  await expect(
+    shown(page.getByRole("heading", { level: 1, name: "Nok 2" })),
+  ).toBeVisible();
+
+  await page.goto(personUrl);
+  await page.getByRole("button", { name: text.archivedPage.restore }).click();
+  await expect(
+    shown(page.getByRole("link", { name: text.edit, exact: true })),
+  ).toBeVisible();
+  // Undoing the forgiveness now shows the debt again, in plain sight
+  await shown(page.getByRole("button", { name: text.deleteEntry }))
+    .first()
+    .click();
+  await page.getByRole("button", { name: text.deleteYes }).click();
+  await expect(region(page, text.currencyNames.LAK)).toContainText(
+    "₭70,000.00",
+  );
+});
